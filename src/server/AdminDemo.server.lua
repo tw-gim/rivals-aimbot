@@ -7,11 +7,13 @@
 -- 3. 玩家重生後會自動重新套用已開啟的模式。
 -- 4. 玩家離開或角色移除時會清掉連線，避免累積。
 
+-- ===== 服務與設定 =====
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
+-- 每位玩家各自的模式狀態，用 UserId 當索引
 type PlayerState = {
 	god: boolean,
 	speed: boolean,
@@ -21,6 +23,8 @@ type PlayerState = {
 
 local states: { [number]: PlayerState } = {}
 
+-- ===== 權限檢查 =====
+-- 只有遊戲建立者與 Config.ExtraAdmins 裡的人可以使用指令
 local function isAdmin(player: Player): boolean
 	return player.UserId == game.CreatorId or Config.ExtraAdmins[player.UserId] == true
 end
@@ -46,6 +50,8 @@ local function disconnectHealth(state: PlayerState)
 	end
 end
 
+-- ===== 套用數值 =====
+-- 依目前開關狀態，把血量、速度、跳躍力道寫進 Humanoid
 local function applyStats(player: Player)
 	local humanoid = humanoidOf(player)
 	if not humanoid then
@@ -72,6 +78,8 @@ local function applyStats(player: Player)
 	end
 end
 
+-- ===== 指令表 =====
+-- 在聊天輸入 !god、!speed、!jump、!reset 即可切換
 local commands: { [string]: (Player, PlayerState) -> () } = {
 	["!god"] = function(player, state)
 		state.god = not state.god
@@ -93,6 +101,7 @@ local commands: { [string]: (Player, PlayerState) -> () } = {
 	end,
 }
 
+-- 解析聊天訊息：只接受單一指令，前後空白會自動忽略
 local function handleCommand(player: Player, message: string)
 	if not isAdmin(player) then
 		return
@@ -105,6 +114,8 @@ local function handleCommand(player: Player, message: string)
 	end
 end
 
+-- ===== 玩家事件 =====
+-- 玩家加入時綁定聊天指令與重生事件
 local function onPlayerAdded(player: Player)
 	player.Chatted:Connect(function(message)
 		handleCommand(player, message)
