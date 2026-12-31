@@ -1,90 +1,131 @@
 -- 管理員體驗模式（伺服器端）
 -- 只在自己的遊戲裡生效，由伺服器檢查權限後才開啟功能。
+--
+-- 優化重點：
+-- 1. 不再用迴圈每 0.2 秒檢查所有玩家，改用 HealthChanged 事件。
+-- 2. 指令用 table 分派，新增指令不用一直加 if-elseif。
+-- 3. 玩家重生後會自動重新套用已開啟的模式。
+-- 4. 玩家離開或角色移除時會清掉連線，避免累積。
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-local enabled = {}
+type PlayerState = {
+	god: boolean,
+	speed: boolean,
+	jump: boolean,
+	healthConnection: RBXScriptConnection?,
+}
 
-local function isAdmin(player)
-	if player.UserId == game.CreatorId then
-		return true
-	end
-	return Config.ExtraAdmins[player.UserId] == true
+local states: { [number]: PlayerState } = {}
+
+local function isAdmin(player: Player): boolean
+	return player.UserId == game.CreatorId or Config.ExtraAdmins[player.UserId] == true
 end
 
-local function humanoidOf(player)
+local function getState(player: Player): PlayerState
+	local state = states[player.UserId]
+	if not state then
+		state = { god = false, speed = false, jump = false, healthConnection = nil }
+		states[player.UserId] = state
+	end
+	return state
+end
+
+local function humanoidOf(player: Player): Humanoid?
 	local character = player.Character
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
-local function resetStats(player)
+local function disconnectHealth(state: PlayerState)
+	if state.healthConnection then
+		state.healthConnection:Disconnect()
+		state.healthConnection = nil
+	end
+end
+
+local function applyStats(player: Player)
 	local humanoid = humanoidOf(player)
 	if not humanoid then
 		return
 	end
-	enabled[player.UserId] = {}
-	humanoid.MaxHealth = Config.NormalMaxHealth
-	humanoid.Health = math.min(humanoid.Health, humanoid.MaxHealth)
-	humanoid.WalkSpeed = Config.NormalWalkSpeed
+
+	local state = getState(player)
+
+	humanoid.MaxHealth = state.god and Config.GodMaxHealth or Config.NormalMaxHealth
+	if state.god or humanoid.Health > humanoid.MaxHealth then
+		humanoid.Health = humanoid.MaxHealth
+	end
+	humanoid.WalkSpeed = state.speed and Config.FastWalkSpeed or Config.NormalWalkSpeed
 	humanoid.UseJumpPower = true
-	humanoid.JumpPower = Config.NormalJumpPower
+	humanoid.JumpPower = state.jump and Config.HighJumpPower or Config.NormalJumpPower
+
+	disconnectHealth(state)
+	if state.god then
+		state.healthConnection = humanoid.HealthChanged:Connect(function(health)
+			if health > 0 and health < humanoid.MaxHealth then
+				humanoid.Health = humanoid.MaxHealth
+			end
+		end)
+	end
 end
 
-local function handleCommand(player, message)
+local commands: { [string]: (Player, PlayerState) -> () } = {
+	["!god"] = function(player, state)
+		state.god = not state.god
+		applyStats(player)
+	end,
+	["!speed"] = function(player, state)
+		state.speed = not state.speed
+		applyStats(player)
+	end,
+	["!jump"] = function(player, state)
+		state.jump = not state.jump
+		applyStats(player)
+	end,
+	["!reset"] = function(player, state)
+		state.god = false
+		state.speed = false
+		state.jump = false
+		applyStats(player)
+	end,
+}
+
+local function handleCommand(player: Player, message: string)
 	if not isAdmin(player) then
 		return
 	end
 
-	local humanoid = humanoidOf(player)
-	if not humanoid then
-		return
-	end
-
-	local state = enabled[player.UserId] or {}
-	enabled[player.UserId] = state
-
-	local command = string.lower(message)
-
-	if command == "!god" then
-		state.god = not state.god
-		humanoid.MaxHealth = state.god and Config.GodMaxHealth or Config.NormalMaxHealth
-		humanoid.Health = humanoid.MaxHealth
-	elseif command == "!speed" then
-		state.speed = not state.speed
-		humanoid.WalkSpeed = state.speed and Config.FastWalkSpeed or Config.NormalWalkSpeed
-	elseif command == "!jump" then
-		state.jump = not state.jump
-		humanoid.UseJumpPower = true
-		humanoid.JumpPower = state.jump and Config.HighJumpPower or Config.NormalJumpPower
-	elseif command == "!reset" then
-		resetStats(player)
+	local command = string.lower(message):match("^%s*(!%w+)%s*$")
+	local handler = command and commands[command]
+	if handler then
+		handler(player, getState(player))
 	end
 end
 
-Players.PlayerAdded:Connect(function(player)
+local function onPlayerAdded(player: Player)
 	player.Chatted:Connect(function(message)
 		handleCommand(player, message)
 	end)
-end)
+
+	player.CharacterAdded:Connect(function()
+		-- 等 Humanoid 出現後再套用，避免重生時抓不到
+		task.defer(applyStats, player)
+	end)
+end
+
+for _, player in Players:GetPlayers() do
+	onPlayerAdded(player)
+end
+Players.PlayerAdded:Connect(onPlayerAdded)
 
 Players.PlayerRemoving:Connect(function(player)
-	enabled[player.UserId] = nil
-end)
-
--- 無敵模式開啟時持續補滿血量
-task.spawn(function()
-	while true do
-		task.wait(0.2)
-		for _, player in Players:GetPlayers() do
-			local state = enabled[player.UserId]
-			local humanoid = humanoidOf(player)
-			if state and state.god and humanoid and humanoid.Health > 0 then
-				humanoid.Health = humanoid.MaxHealth
-			end
-		end
+	local state = states[player.UserId]
+	if state then
+		disconnectHealth(state)
+		states[player.UserId] = nil
 	end
 end)
 
