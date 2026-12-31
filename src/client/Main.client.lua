@@ -15,4 +15,40 @@
 	這樣玩家自己改客戶端程式也沒辦法直接作弊。
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+-- ===== 體驗模式快捷鍵 =====
+-- G：無敵開／關
+-- H：加速開／關
+-- J：高跳開／關
+-- K：全部重置
+--
+-- 按鍵只負責送出指令名稱，真正開不開啟由伺服器決定：
+-- 訓練場裡所有玩家都能用，正式對戰只有管理員能用。
+local HOTKEYS: { [Enum.KeyCode]: string } = {
+	[Enum.KeyCode.G] = "!god",
+	[Enum.KeyCode.H] = "!speed",
+	[Enum.KeyCode.J] = "!jump",
+	[Enum.KeyCode.K] = "!reset",
+}
+
+local commandRemote = ReplicatedStorage:WaitForChild("AdminDemoCommand", 10)
+
+if commandRemote then
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		-- 正在打字聊天時不要觸發快捷鍵
+		if gameProcessed then
+			return
+		end
+
+		local command = HOTKEYS[input.KeyCode]
+		if command then
+			commandRemote:FireServer(command)
+		end
+	end)
+else
+	warn("[Client] 找不到 AdminDemoCommand，快捷鍵未啟用")
+end
+
 print("[Client] Main.client.lua loaded")

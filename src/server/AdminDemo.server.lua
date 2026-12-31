@@ -112,18 +112,42 @@ local commands: { [string]: (Player, PlayerState) -> () } = {
 	end,
 }
 
--- 解析聊天訊息：只接受單一指令，前後空白會自動忽略
-local function handleCommand(player: Player, message: string)
+-- 執行指令：聊天輸入和快捷鍵最後都走這裡，權限統一在伺服器檢查
+local function executeCommand(player: Player, command: string)
 	if not canUseCommands(player) then
 		return
 	end
 
-	local command = string.lower(message):match("^%s*(!%w+)%s*$")
-	local handler = command and commands[command]
+	local handler = commands[command]
 	if handler then
 		handler(player, getState(player))
 	end
 end
+
+-- 解析聊天訊息：只接受單一指令，前後空白會自動忽略
+local function handleCommand(player: Player, message: string)
+	local command = string.lower(message):match("^%s*(!%w+)%s*$")
+	if command then
+		executeCommand(player, command)
+	end
+end
+
+-- ===== 快捷鍵通道 =====
+-- 客戶端按快捷鍵時，透過這個 RemoteEvent 通知伺服器。
+-- 客戶端只能送指令名稱，伺服器會再檢查權限與指令是否合法，
+-- 所以在正式對戰場所，一般玩家按快捷鍵也不會生效。
+local commandRemote = ReplicatedStorage:FindFirstChild("AdminDemoCommand")
+if not commandRemote then
+	commandRemote = Instance.new("RemoteEvent")
+	commandRemote.Name = "AdminDemoCommand"
+	commandRemote.Parent = ReplicatedStorage
+end
+
+commandRemote.OnServerEvent:Connect(function(player, command)
+	if typeof(command) == "string" then
+		executeCommand(player, command)
+	end
+end)
 
 -- ===== 玩家事件 =====
 -- 玩家加入時綁定聊天指令與重生事件
