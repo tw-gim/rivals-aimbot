@@ -24,10 +24,21 @@ type PlayerState = {
 local states: { [number]: PlayerState } = {}
 
 -- ===== 權限檢查 =====
--- 只有遊戲建立者與 Config.ExtraAdmins 裡的人可以使用指令
+-- 伺服器啟動時先判斷這個場所是不是訓練場。
+-- 是訓練場：每位玩家都可以使用體驗指令。
+-- 不是訓練場：只有遊戲建立者與 Config.ExtraAdmins 裡的人能用。
+-- 判斷放在伺服器端，玩家自己改客戶端也繞不過去。
+local isTrainingPlace = Config.TrainingPlaceIds[game.PlaceId] == true
+
 local function isAdmin(player: Player): boolean
 	return player.UserId == game.CreatorId or Config.ExtraAdmins[player.UserId] == true
 end
+
+local function canUseCommands(player: Player): boolean
+	return isTrainingPlace or isAdmin(player)
+end
+
+print(isTrainingPlace and "[AdminDemo] 訓練場模式：所有玩家可使用體驗指令" or "[AdminDemo] 一般模式：只有管理員可使用體驗指令")
 
 local function getState(player: Player): PlayerState
 	local state = states[player.UserId]
@@ -103,7 +114,7 @@ local commands: { [string]: (Player, PlayerState) -> () } = {
 
 -- 解析聊天訊息：只接受單一指令，前後空白會自動忽略
 local function handleCommand(player: Player, message: string)
-	if not isAdmin(player) then
+	if not canUseCommands(player) then
 		return
 	end
 
