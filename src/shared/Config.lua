@@ -33,6 +33,10 @@ local Config = {
 	TargetCount = 5,
 	TargetHealth = 100,
 	TargetRespawnSeconds = 2,
+
+	-- 移動靶：左右移動的範圍（格）與速度，設 0 就是固定靶
+	TargetMoveRange = 3,
+	TargetMoveSpeed = 1.2,
 }
 
 -- 凍結設定表，避免執行時被其他程式不小心改掉。

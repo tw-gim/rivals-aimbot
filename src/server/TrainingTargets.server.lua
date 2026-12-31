@@ -50,6 +50,23 @@ local function creditHit(userId: number?)
 	end
 end
 
+-- 記錄每個靶子的基準位置，讓它可以左右移動
+local movingTargets: { { root: BasePart, head: BasePart, basePosition: Vector3, phase: number } } = {}
+
+RunService.Heartbeat:Connect(function()
+	if Config.TargetMoveRange <= 0 then
+		return
+	end
+	local now = os.clock()
+	for _, target in movingTargets do
+		if target.root.Parent then
+			local offset = math.sin(now * Config.TargetMoveSpeed + target.phase) * Config.TargetMoveRange
+			target.root.Position = target.basePosition + Vector3.new(offset, 0, 0)
+			target.head.Position = target.basePosition + Vector3.new(offset, 1.8, 0)
+		end
+	end
+end)
+
 local spawnTarget: (number) -> ()
 
 spawnTarget = function(slot: number)
@@ -87,6 +104,12 @@ spawnTarget = function(slot: number)
 
 	model.PrimaryPart = root
 	model.Parent = folder
+	table.insert(movingTargets, {
+		root = root,
+		head = head,
+		basePosition = position,
+		phase = slot * 1.3,
+	})
 
 	-- 沒有武器時也能點假人練習：點一下扣一半血
 	for _, part in { root, head } do

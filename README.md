@@ -43,7 +43,7 @@
 
 ## 訓練場靶子
 
-`TrainingTargets.server.lua` 會在訓練場（或 Studio 測試時）於出生點前方生成一排假人靶子。用武器打假人、或直接點假人都可以扣血；打倒後畫面上方的「訓練擊倒」計數會 +1，假人幾秒後重生。靶子數量、血量與重生秒數在 `Config.lua` 的 `TargetCount`、`TargetHealth`、`TargetRespawnSeconds` 調整。
+`TrainingTargets.server.lua` 會在訓練場（或 Studio 測試時）於出生點前方生成一排假人靶子。用武器打假人、或直接點假人都可以扣血；打倒後畫面上方的「訓練擊倒」計數會 +1，假人幾秒後重生。靶子會左右移動練習瞄準，移動範圍與速度在 `Config.lua` 的 `TargetMoveRange`、`TargetMoveSpeed` 調整（設 0 為固定靶）；數量、血量與重生秒數則是 `TargetCount`、`TargetHealth`、`TargetRespawnSeconds`。
 
 畫面下方也有「無敵／加速／高跳／重置」按鈕，手機玩家不用鍵盤也能按；按鈕只在訓練場或管理員身分時顯示。
 
