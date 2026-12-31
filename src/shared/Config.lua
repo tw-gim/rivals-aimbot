@@ -28,6 +28,11 @@ local Config = {
 	-- 血量上限：Normal 是平常的上限，God 是 !god 開啟時的上限
 	NormalMaxHealth = 100,
 	GodMaxHealth = 9999,
+
+	-- 訓練場靶子：數量、血量、倒下後幾秒重生
+	TargetCount = 5,
+	TargetHealth = 100,
+	TargetRespawnSeconds = 2,
 }
 
 -- 凍結設定表，避免執行時被其他程式不小心改掉。

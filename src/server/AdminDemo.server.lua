@@ -152,6 +152,9 @@ end)
 -- ===== 玩家事件 =====
 -- 玩家加入時綁定聊天指令與重生事件
 local function onPlayerAdded(player: Player)
+	-- 告訴客戶端要不要顯示體驗模式按鈕（訓練場或管理員才顯示）
+	player:SetAttribute("CanUseDemo", canUseCommands(player))
+
 	player.Chatted:Connect(function(message)
 		handleCommand(player, message)
 	end)

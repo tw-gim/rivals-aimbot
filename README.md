@@ -41,6 +41,12 @@
 
 快捷鍵與指令都只把指令名稱送給伺服器，伺服器檢查場所與權限後才生效。這些功能只在自己的遊戲裡運作。
 
+## 訓練場靶子
+
+`TrainingTargets.server.lua` 會在訓練場（或 Studio 測試時）於出生點前方生成一排假人靶子。用武器打假人、或直接點假人都可以扣血；打倒後畫面上方的「訓練擊倒」計數會 +1，假人幾秒後重生。靶子數量、血量與重生秒數在 `Config.lua` 的 `TargetCount`、`TargetHealth`、`TargetRespawnSeconds` 調整。
+
+畫面下方也有「無敵／加速／高跳／重置」按鈕，手機玩家不用鍵盤也能按；按鈕只在訓練場或管理員身分時顯示。
+
 ## 注意：Rojo 同步範圍
 
-`default.project.json` 只管理三個指定的 Script：`AdminDemo`、`Main` 和 `Shared/Config`。這樣 Rojo 同步時不會刪除 Studio 裡其他自己加的檔案。之後要新增由 Rojo 管理的檔案，再把那個檔案明確加進 `default.project.json`。
+`default.project.json` 只管理四個指定的 Script：`AdminDemo`、`TrainingTargets`、`Main` 和 `Shared/Config`。這樣 Rojo 同步時不會刪除 Studio 裡其他自己加的檔案。之後要新增由 Rojo 管理的檔案，再把那個檔案明確加進 `default.project.json`。
