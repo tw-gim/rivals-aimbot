@@ -26,3 +26,7 @@
 - `!reset`：恢復正常數值
 
 這些功能由伺服器控制，只在自己的遊戲裡生效。
+
+## 注意：Rojo 同步範圍
+
+`default.project.json` 只管理三個指定的 Script：`AdminDemo`、`Main` 和 `Shared/Config`。這樣 Rojo 同步時不會刪除 Studio 裡其他自己加的檔案。之後要新增由 Rojo 管理的檔案，再把那個檔案明確加進 `default.project.json`。
